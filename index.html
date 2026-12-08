@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточка встречи с сайгаками</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1f2a20;--mu:#667064;--ac:#2f6b3f;--ac2:#e3efe5;--bd:#cfd5c9}
+@media (prefers-color-scheme:dark){:root{--bg:#161a16;--card:#212621;--tx:#e8ede6;--mu:#9aa595;--ac:#6fbf82;--ac2:#27402e;--bd:#3a423a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:18px/1.4 system-ui,sans-serif}
+.w{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:8px 0 16px}
+h2{font-size:21px;margin:0 0 12px;color:var(--ac)}
+h3{font-size:17px;margin:14px 0 4px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:0 0 14px}
+.f{margin:0 0 14px}
+.f>label,.lb{display:block;font-weight:600;margin-bottom:5px}
+.note{color:var(--mu);font-size:16px;margin:4px 0 12px}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+textarea{min-height:80px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input[type=text]{flex:1;min-width:110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{display:block;padding:10px 14px;border:1px solid var(--bd);border-radius:22px;background:var(--bg)}
+.chip input:checked+span{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--ac);color:#fff;cursor:pointer}
+button.s{background:var(--ac2);color:var(--ac);padding:9px 12px;font-size:16px}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button.d{background:#b3372f}
+button.gps{white-space:nowrap}
+button:disabled{opacity:.6;cursor:wait}
+.big{display:block;width:100%;font-size:24px;padding:26px;border-radius:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ac);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+/* ---------- Обложка ---------- */
+#cover{position:fixed;inset:0;overflow:auto;color:#fff;background:#2a1f10;z-index:10}
+#cover .bgw{position:absolute;left:0;right:0;top:0;height:max(56vh,320px);overflow:hidden}
+#cover svg.scene,#cover img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(42,31,16,0) 55%,rgba(42,31,16,.75) 82%,#2a1f10 100%)}
+#cover .cv{position:relative;max-width:900px;margin:0 auto;padding:calc(max(56vh,320px) - 64px) 20px 28px}
+#cover .kick{letter-spacing:.14em;text-transform:uppercase;font-size:14px;font-weight:600;opacity:.9;margin:0 0 6px}
+#cover h1{font-size:clamp(34px,7vw,58px);line-height:1.05;margin:0 0 10px;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+#cover .sub{font-size:19px;opacity:.92;margin:0 0 18px;max-width:640px}
+#cover .stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+#cover .stat{background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;font-size:16px}
+#cover .stat b{display:block;font-size:22px}
+#cover .go{background:#e0a84a;color:#2a1d08;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#cover .cbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#cover .cbar button{flex:1;min-width:150px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#cover .ph{margin-top:14px;font-size:14px;opacity:.85;display:flex;gap:14px;flex-wrap:wrap}
+#cover .ph a{color:#fff;cursor:pointer;text-decoration:underline}
+.kv{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+</style>
+</head>
+<body>
+
+<!-- ================= ОБЛОЖКА ================= -->
+<div id="cover">
+  <div class="bgw">
+    <svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7fa6c4"/><stop offset=".45" stop-color="#e9c48e"/><stop offset=".62" stop-color="#f3b06a"/>
+        </linearGradient>
+        <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff5d6"/><stop offset=".45" stop-color="#ffe2a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/>
+        </radialGradient>
+        <!-- сайга: тело, шея, голова с характерным «хоботком» -->
+        <g id="sg">
+          <ellipse cx="42" cy="32" rx="26" ry="12.5"/>
+          <path d="M58 27 L69 11 L79 13 L71 35 Z"/>
+          <ellipse cx="78" cy="14" rx="8.5" ry="6" transform="rotate(22 78 14)"/>
+          <ellipse cx="86.5" cy="19.5" rx="5.2" ry="6.4"/>
+          <path d="M72 9 L69 1.5 L75.5 7 Z"/>
+          <path d="M17 27 L12 34 L16 35 Z"/>
+          <rect x="22" y="38" width="3.6" height="24" rx="1.6"/>
+          <rect x="30" y="39" width="3.6" height="23" rx="1.6" transform="rotate(-6 31 39)"/>
+          <rect x="55" y="38" width="3.6" height="24" rx="1.6"/>
+          <rect x="62" y="38" width="3.6" height="23" rx="1.6" transform="rotate(8 63 38)"/>
+        </g>
+        <g id="sgm">
+          <use href="#sg"/>
+          <path d="M75 8 C73 1 77 -5 74 -12" stroke="#f1d79c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M78.5 8.5 C77.5 1.5 81.5 -4 79 -11" stroke="#f1d79c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </g>
+      </defs>
+      <rect width="1200" height="800" fill="url(#sky)"/>
+      <circle cx="700" cy="370" r="190" fill="url(#sun)"/>
+      <circle cx="700" cy="380" r="58" fill="#fff1cf" opacity=".95"/>
+      <path d="M0 455 Q160 418 330 448 T700 440 T1200 446 V800 H0 Z" fill="#c7a46a"/>
+      <g fill="#6f5a38" opacity=".85">
+        <use href="#sg"  transform="translate(380 470) scale(.5)"/>
+        <use href="#sgm" transform="translate(440 476) scale(.55)"/>
+        <use href="#sg"  transform="translate(575 466) scale(-.48 .48)"/>
+        <use href="#sg"  transform="translate(800 462) scale(.42)"/>
+      </g>
+      <path d="M0 535 Q300 492 610 524 T1200 512 V800 H0 Z" fill="#a8834a"/>
+      <g fill="#4a3a22">
+        <use href="#sg"  transform="translate(400 548) scale(.85)"/>
+        <use href="#sgm" transform="translate(490 538) scale(.92)"/>
+        <use href="#sg"  transform="translate(640 553) scale(1)"/>
+        <use href="#sg"  transform="translate(835 545) scale(-.95 .95)"/>
+      </g>
+      <path d="M0 645 Q420 600 820 632 T1200 612 V800 H0 Z" fill="#7d6135"/>
+      <g fill="#2e2414">
+        <use href="#sgm" transform="translate(560 600) scale(1.3)"/>
+        <use href="#sg"  transform="translate(700 618) scale(1.15)"/>
+      </g>
+      <g stroke="#5a4423" stroke-width="2" stroke-linecap="round" opacity=".7">
+        <path d="M60 760 l-6 -34 M70 760 l2 -40 M80 760 l8 -30 M330 770 l-4 -30 M340 770 l3 -38 M352 770 l9 -26 M610 780 l-5 -32 M622 780 l2 -36 M1120 760 l-6 -32 M1130 760 l3 -40 M1142 760 l8 -28"/>
+      </g>
+    </svg>
+    <img class="photo hide" id="coverImg" alt="">
+    <div class="shade"></div>
+  </div>
+  <div class="cv">
+    <p class="kick">Полевой мониторинг · Saiga tatarica</p>
+    <h1>Встречи с сайгаками</h1>
+    <p class="sub">Карточки полевых наблюдений: численность, поведение, состояние животных, снег, корм и беспокойство.</p>
+    <div class="stats" id="stats"></div>
+    <button class="big go" id="start">Новая карточка встречи</button>
+    <div class="cbar">
+      <button id="toList">Сохранённые карточки</button>
+      <button id="cvXlsx">Отчёт Excel</button>
+    </div>
+    <div class="ph">
+      <a id="phSet">Поставить своё фото на обложку</a>
+      <a id="phReset" class="hide">Вернуть рисунок</a>
+    </div>
+  </div>
+  <input type="file" id="phFile" accept="image/*" class="hide">
+</div>
+
+<div class="w">
+<!-- ================= СПИСОК ================= -->
+<div id="home" class="hide">
+  <div class="bar"><button class="g" id="toCover">← Обложка</button><button id="start2">+ Новая карточка</button></div>
+  <h1>Сохранённые карточки</h1>
+  <div id="resume" class="note"></div>
+  <section>
+    <div id="list"></div>
+  </section>
+  <section>
+    <h2>Отчёты</h2>
+    <div class="bar">
+      <button id="exX">Скачать отчёт Excel (.xlsx)</button>
+      <button class="g" id="exC">CSV</button>
+    </div>
+  </section>
+  <section>
+    <h2>Резервная копия</h2>
+    <div class="kv"><span class="lb" style="margin:0">После каждого сохранения карточки</span>
+      <select id="autoBk" style="width:auto">
+        <option value="json">скачивать резервную копию</option>
+        <option value="both">скачивать копию + отчёт Excel</option>
+        <option value="off">ничего не скачивать</option>
+      </select></div>
+    <p class="note" id="lastBk"></p>
+    <div class="bar">
+      <button id="bkSave">Сохранить резервную копию</button>
+      <button class="g" id="bkLoad">Загрузить резервную копию</button>
+    </div>
+    <p class="note">Копия — файл .json со всеми карточками. Его можно загрузить на этом или другом устройстве, чтобы восстановить данные.</p>
+    <input type="file" id="bkFile" accept=".json,application/json" class="hide">
+  </section>
+</div>
+
+<!-- ================= ФОРМА ================= -->
+<div id="formView" class="hide">
+  <div class="bar"><button class="g" id="back">← К списку</button></div>
+  <h1>Карточка встречи с сайгаками</h1>
+  <p class="note">Заполняйте отдельную карточку при каждой встрече. Неизвестные значения отмечайте «не определено» (кнопка «?» рядом с полем). Если число или состояние оценены приблизительно, укажите это. Черновик сохраняется автоматически.</p>
+  <form id="form" autocomplete="off"></form>
+  <div class="bar">
+    <button id="save">Сохранить карточку</button>
+    <button class="g" id="clr">Очистить форму</button>
+  </div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+var n=0;
+function K(){return 'f'+(++n)}
+function T(l){return {t:'T',l:l,k:K()}}
+function N(l,u,o){return {t:'N',l:l,u:u,o:o,k:K()}}
+function D(l){return {t:'D',l:l,k:K()}}
+function TM(l){return {t:'TM',l:l,k:K()}}
+function A(l){return {t:'A',l:l,k:K()}}
+function R(l,o){return {t:'R',l:l,o:o,k:K()}}
+function C(l,o){return {t:'C',l:l,o:o,k:K()}}
+function H(x){return {t:'H',l:x}}
+function S(x){return {t:'S',l:x}}
+var OBS=['Есказыулы Р.','Тайкенов Б.','Есказыулы Р., Тайкенов Б.'];
+var PM=['точное','приблизительное'], ME=['измерено','оценено'];
+var spec=[
+['1. Основные сведения',[
+ N('Номер встречи'),D('Дата'),
+ {t:'SEL',l:'Наблюдатель(и)',o:OBS,k:K()},
+ TM('Время начала'),
+ T('Координаты точки наблюдения'),
+ T('Координаты группы (если отличаются)'),
+ R('Тип местообитания',['открытая степь','холмистая степь','пастбище','сельхозземля','долина / понижение','у водоёма','другое']),
+ R('Погода',['ясно','облачно','осадки','туман']),
+ N('Температура','°C'),N('Ветер','м/с'),T('Направление ветра')]],
+['2. Условия наблюдения',[
+ R('Способ наблюдения',['пешком','из автомобиля','стационарно','другое']),
+ N('Расстояние до сайгаков','м',ME),
+ R('Обзорность',['хорошая','частично ограничена','плохая']),
+ N('Видимость','м'),N('Время поиска до встречи','мин'),N('Пройденное расстояние','км'),
+ C('Приборы',['бинокль','труба','GPS','фотоаппарат','другое'])]],
+['3. Снежный покров и поверхность',[
+ R('Снег',['отсутствует','отдельные пятна','сплошной покров']),
+ N('Площадь под снегом (примерно)','%'),
+ N('Глубина снега','см',ME),
+ R('Состояние снега',['рыхлый','плотный','наст','мокрый','ледяной']),
+ R('Заносы',['нет','есть']),N('Примерная высота заносов','см'),
+ N('Оголённые участки земли (примерно)','%'),
+ A('Примечания')]],
+['4. Растительность и корм',[
+ N('Покрытие растительностью (примерно)','%'),
+ C('Преобладающая растительность',['злаки','разнотравье','полынь','кустарники','сельхозкультуры','другое']),
+ N('Высота растительности','см',ME),
+ R('Состояние',['зелёная','сухая','выгоревшая','под снегом']),
+ R('Доступность видимого корма',['мало','умеренно','много','неясно']),
+ R('Есть признаки кормления',['нет','да','неясно']),
+ T('Замеченные растения')]],
+['5. Число и поведение сайгаков',[
+ N('Общее число',null,PM),
+ H('Состав группы'),
+ N('Взрослые самцы'),N('Взрослые самки'),N('Молодняк'),N('Пол или возраст не удалось определить'),
+ C('Что делали',['паслись','отдыхали','перемещались','бежали','пили','другое']),
+ T('Направление движения'),
+ R('Поведение',['обычное','настороженное','беспокойное','необычное']),
+ A('Описание поведения')]],
+['6. Состояние здоровья и травмы',[
+ S('Записывайте только то, что можно увидеть с места наблюдения. Не приближайтесь к животным ради осмотра.'),
+ R('Есть животные с заметными проблемами',['нет','да','не удалось оценить']),
+ N('Число таких животных',null,PM),
+ C('Наблюдаемые признаки',['выраженная худоба / выступающие рёбра или таз','хромота или трудности при ходьбе','рана, кровь или видимая травма','повреждение конечности','необычное положение тела или головы','затруднённое дыхание','выделения из глаз или носа','слабость, отставание от группы','животное лежит и не встаёт','необычное поведение','другое']),
+ A('Описание признаков и у скольких животных они замечены'),
+ R('Как двигалось животное',['обычно','прихрамывая','с трудом','не двигалось']),
+ R('Удалось ли наблюдать животное повторно',['нет','да']),T('Когда (повторное наблюдение)'),
+ R('Фото / видео признаков',['нет','да']),T('Имя файла (фото / видео признаков)'),
+ R('Уверенность наблюдателя',['высокая','средняя','низкая']),
+ S('Важно: в отчёте описывайте видимый признак, а не предполагаемый диагноз. Например: «у одной особи заметна хромота на заднюю конечность», а не «перелом».')]],
+['7. Падеж и останки',[
+ R('Обнаружены погибшие сайгаки или останки',['нет','да','не удалось проверить']),
+ N('Число туш / скелетов',null,PM),
+ R('Состояние останков',['свежие','разложившиеся','скелетированные','неясно']),
+ R('Положение',['отдельная туша','несколько рядом','разбросаны по участку']),
+ T('Координаты находки'),
+ C('Видимые внешние признаки',['повреждения','кровь','следы хищников','следы транспорта','признаков не видно','другое']),
+ R('Возможная причина',['не определена','есть наблюдаемые признаки']),T('Наблюдаемые признаки причины'),
+ R('Фото / видео останков',['нет','да']),T('Имена файлов (останки)'),
+ A('Примечания'),
+ S('Не перемещайте останки и не прикасайтесь к ним. Запишите координаты и сделайте фото с расстояния. Причину падежа по внешнему виду часто установить нельзя, поэтому лучше отметить её как неизвестную, если нет очевидных наблюдаемых признаков.')]],
+['8. Домашний скот и другие животные',[
+ H('Домашний скот'),
+ R('Домашний скот поблизости',['нет','да']),
+ C('Виды',['овцы','козы','крупный рогатый скот','лошади','верблюды','другое']),
+ N('Примерное количество',null,['точное','оценка']),
+ T('Расстояние до сайгаков (м / км)'),T('Расстояние до ближайшего стада (м / км)'),
+ R('Выпас',['нет','да']),
+ R('Состояние участка при выпасе',['слабый','умеренный','интенсивный']),
+ R('Пастухи / собаки',['нет','есть']),N('Число собак'),
+ R('Контакт или смешение групп',['не наблюдалось','наблюдалось']),A('Описание контакта'),
+ R('Реакция сайгаков на скот, собак или людей',['реакции не видно','насторожились','отошли','побежали','неясно']),
+ H('Другие животные и следы'),
+ T('Дикие животные'),T('Хищники или их следы'),
+ R('Следы сайгаков',['нет','есть']),
+ R('Свежесть следов',['свежие','старые','неясно']),
+ C('Другие признаки',['помёт','лежки','следы кормления','другое'])]],
+['9. Беспокойство и деятельность человека',[
+ C('Транспорт поблизости',['нет','дорога','автомобиль','техника','другое']),
+ C('Люди поблизости',['нет','наблюдатели','пастухи','другие']),
+ T('Расстояние до источника беспокойства (м / км)'),
+ R('Реакция сайгаков',['не замечена','насторожились','отошли','побежали']),
+ A('Описание')]],
+['10. Фото, заметки и качество данных',[
+ R('Фото / видео животных',['нет','да']),T('Имена файлов (животные)'),
+ R('Фото местообитания, снега и растительности',['нет','да']),
+ C('Что могло затруднить наблюдение',['расстояние','рельеф','растительность','погода','освещение','другое']),
+ R('Уверенность в подсчёте',['высокая','средняя','низкая']),
+ A('Дополнительные заметки'),
+ C('Контрольный список',['Координаты и время записаны','Единицы измерения указаны','Животных не преследовали и не тревожили']),
+ S('Если обнаружены явно травмированное животное или несколько погибших сайгаков, отдельно зафиксируйте точку, время и обстоятельства наблюдения. Причину травмы или гибели указывайте только при наличии очевидных признаков; иначе — «не установлена».')]],
+['11. Завершение',[
+ TM('Время окончания')]]
+];
+
+var $=function(i){return document.getElementById(i)};
+var form=$('form'),FK={},ORDER=[],SEC={},NUM={}; // FK: ключ -> подпись; ORDER: порядок столбцов; SEC: ключ -> раздел; NUM: числовые поля
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+var curSec='';
+function reg(k,l){FK[k]=l;ORDER.push(k);SEC[k]=curSec}
+function chips(f){
+  var ty=f.t==='R'?'radio':'checkbox',h='<div class="chips">';
+  f.o.forEach(function(o){h+='<label class="chip"><input type="'+ty+'" name="'+f.k+'" value="'+esc(o)+'"><span>'+esc(o)+'</span></label>'});
+  h+='</div>';
+  if(f.o.indexOf('другое')>-1){reg(f.k+'_o',f.l+' (другое)');h+='<input type="text" name="'+f.k+'_o" placeholder="другое: уточните" style="margin-top:8px">'}
+  return h;
+}
+function build(){
+  var h='';
+  spec.forEach(function(s){
+    curSec=s[0];
+    h+='<section><h2>'+s[0]+'</h2>';
+    s[1].forEach(function(f){
+      if(f.t==='H'){h+='<h3>'+f.l+'</h3>';return}
+      if(f.t==='S'){h+='<p class="note">'+f.l+'</p>';return}
+      reg(f.k,f.l+(f.u?', '+f.u:''));
+      h+='<div class="f"><label>'+esc(f.l)+(f.u?', '+f.u:'')+'</label>';
+      if(f.t==='T')h+='<div class="row"><input type="text" name="'+f.k+'">'+(/Координаты/.test(f.l)?'<button type="button" class="s gps" data-gps="'+f.k+'">📍 GPS</button>':'')+'<button type="button" class="s" data-nd="'+f.k+'">?</button></div>';
+      else if(f.t==='N'){
+        NUM[f.k]=1;
+        h+='<div class="row"><input type="text" inputmode="decimal" name="'+f.k+'"><button type="button" class="s" data-nd="'+f.k+'">?</button></div>';
+        if(f.o){var g={t:'R',o:f.o,k:f.k+'_m',l:f.l};reg(g.k,f.l+' (способ)');h+=chips(g)}
+      }
+      else if(f.t==='D')h+='<input type="date" name="'+f.k+'">';
+      else if(f.t==='TM')h+='<div class="row"><input type="time" name="'+f.k+'" style="flex:1"><button type="button" class="s" data-now="'+f.k+'">Сейчас</button></div>';
+      else if(f.t==='A')h+='<textarea name="'+f.k+'"></textarea>';
+      else if(f.t==='SEL'){h+='<select name="'+f.k+'"><option value="">— выберите —</option>';f.o.forEach(function(o){h+='<option>'+esc(o)+'</option>'});h+='</select>'}
+      else h+=chips(f);
+      h+='</div>';
+    });
+    h+='</section>';
+  });
+  form.innerHTML=h;
+}
+build();
+var ids={no:spec[0][1][0].k,date:spec[0][1][1].k,obs:spec[0][1][2].k,t1:spec[0][1][3].k,t2:spec[10][1][0].k,total:spec[4][1][0].k};
+
+function p2(x){return ('0'+x).slice(-2)}
+function nowT(){var d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())}
+function today(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function stamp(){var d=new Date();return today()+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return v===undefined?null:false}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+function toast(t){var e=$('toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},2600)}
+
+function collect(){
+  var o={};
+  Array.prototype.forEach.call(form.elements,function(e){
+    if(!e.name)return;
+    if((e.type==='checkbox'||e.type==='radio')){if(e.checked)o[e.name]=o[e.name]?o[e.name]+'; '+e.value:e.value}
+    else if(e.value)o[e.name]=e.value;
+  });
+  return o;
+}
+function fill(o){
+  form.reset();
+  Array.prototype.forEach.call(form.elements,function(e){
+    if(!e.name)return;
+    var v=o[e.name];
+    if(e.type==='checkbox'||e.type==='radio'){
+      var on=v&&String(v).split('; ').indexOf(e.value)>-1;e.checked=!!on;e.dataset.w=(on&&e.type==='radio')?'1':'';
+    } else e.value=v||'';
+  });
+}
+var cur=null; // id редактируемой карточки
+function draft(){store('saiga_draft',{id:cur,d:collect()})}
+form.addEventListener('input',draft);
+form.addEventListener('change',draft);
+form.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.type==='radio'){ // повторное нажатие снимает выбор
+    if(t.dataset.w==='1'){t.checked=false;t.dataset.w=''}
+    else{Array.prototype.forEach.call(form.querySelectorAll('input[name="'+t.name+'"]'),function(r){r.dataset.w=''});t.dataset.w='1'}
+    draft();
+  }
+  if(t.dataset&&t.dataset.nd){var i=form.elements[t.dataset.nd];i.value='не определено';draft()}
+  if(t.dataset&&t.dataset.now){form.elements[t.dataset.now].value=nowT();draft()}
+  if(t.dataset&&t.dataset.gps)gps(t);
+});
+
+/* ---------- координаты с GPS устройства ---------- */
+function gps(btn){
+  var inp=form.elements[btn.dataset.gps];
+  if(!navigator.geolocation)return alert('Это устройство или браузер не поддерживает определение местоположения.');
+  if(window.isSecureContext===false)return alert('Браузер разрешает GPS только для страниц, открытых по https:// (или как локальный файл). Откройте форму по защищённому адресу.');
+  if(btn.disabled)return;
+  var old=btn.textContent;btn.disabled=true;btn.textContent='⏳ поиск…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    var c=p.coords;
+    inp.value=c.latitude.toFixed(6)+', '+c.longitude.toFixed(6)+' (±'+Math.round(c.accuracy)+' м)';
+    btn.disabled=false;btn.textContent=old;draft();
+    toast('Координаты записаны, точность ±'+Math.round(c.accuracy)+' м'+(c.accuracy>50?'. Точность низкая — подождите и нажмите ещё раз.':''));
+  },function(e){
+    btn.disabled=false;btn.textContent=old;
+    var m={1:'Доступ к местоположению запрещён. Разрешите его для браузера в настройках телефона/планшета.',
+           2:'Местоположение недоступно. Включите GPS (геолокацию) на устройстве и выйдите на открытое место.',
+           3:'GPS не успел определить точку за 30 секунд. Попробуйте ещё раз.'};
+    alert(m[e.code]||('Не удалось получить координаты: '+e.message));
+  },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+}
+
+function cards(){return store('saiga_cards')||[]}
+function saveCards(c){if(!store('saiga_cards',c)){alert('Не удалось сохранить данные в памяти браузера. Скачайте резервную копию.');return false}return true}
+function show(v){
+  $('cover').className=v==='c'?'':'hide';
+  $('home').className=v==='h'?'':'hide';
+  $('formView').className=v==='f'?'':'hide';
+  window.scrollTo(0,0);$('cover').scrollTop=0;
+}
+function hasDraft(){var dr=store('saiga_draft');return dr&&Object.keys(dr.d||{}).length>2?dr:null}
+function nextNo(){var m=0;cards().forEach(function(x){var v=parseInt(x.d[ids.no],10);if(v>m)m=v});return m+1}
+function openForm(o,id){
+  cur=id||null;fill(o||{});
+  if(!o){
+    form.elements[ids.date].value=today();
+    form.elements[ids.no].value=nextNo();
+  }
+  draft();show('f');
+}
+function startNew(){var dr=hasDraft();if(dr)openForm(dr.d,dr.id);else openForm(null,null)}
+
+/* ---------- обложка ---------- */
+function cover(){
+  var c=cards(),total=0,last=c[c.length-1];
+  c.forEach(function(x){var v=parseFloat(String(x.d[ids.total]||'').replace(',','.'));if(!isNaN(v))total+=v});
+  var h='<div class="stat"><b>'+c.length+'</b>карточек</div><div class="stat"><b>'+total+'</b>сайгаков учтено</div>';
+  if(last)h+='<div class="stat"><b>№ '+esc(last.d[ids.no]||'—')+'</b>последняя: '+esc(last.d[ids.date]||'без даты')+'</div>';
+  $('stats').innerHTML=h;
+  $('start').textContent=hasDraft()?'Продолжить незавершённую карточку':'Новая карточка встречи';
+  var ph=store('saiga_cover');
+  $('coverImg').className='photo'+(ph?'':' hide');if(ph)$('coverImg').src=ph;
+  document.querySelector('#cover svg').style.display=ph?'none':'';
+  $('phReset').className=ph?'':'hide';
+  show('c');
+}
+$('phSet').onclick=function(){$('phFile').click()};
+$('phReset').onclick=function(){del('saiga_cover');cover()};
+$('phFile').onchange=function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  var img=new Image(),u=URL.createObjectURL(f);
+  img.onload=function(){
+    var m=1600,s=Math.min(1,m/Math.max(img.width,img.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+    if(store('saiga_cover',cv.toDataURL('image/jpeg',.82)))cover();else toast('Фото слишком большое для сохранения');
+  };
+  img.onerror=function(){toast('Не удалось открыть изображение')};
+  img.src=u;
+};
+
+/* ---------- список ---------- */
+function home(){
+  var c=cards(),h='';
+  if(!c.length)h='<p class="note">Пока нет сохранённых карточек.</p>';
+  c.forEach(function(x,i){
+    var d=x.d;
+    h+='<div class="item"><div><b>№ '+esc(d[ids.no]||'—')+'</b> · '+esc(d[ids.date]||'без даты')+(d[ids.total]?' · '+esc(d[ids.total])+' особ.':'')+'<br><span class="note">'+esc(d[ids.obs]||'')+' '+esc(d[ids.t1]||'')+'</span></div><div class="row"><button class="s" data-o="'+i+'">Открыть</button><button class="s" data-x="'+i+'">Удалить</button></div></div>';
+  });
+  $('list').innerHTML=h;
+  $('resume').innerHTML=hasDraft()?'Есть незавершённая карточка — нажмите «+ Новая карточка», чтобы продолжить.':'';
+  $('autoBk').value=store('saiga_autobk')||'json';
+  var lb=store('saiga_lastbk');
+  $('lastBk').textContent=lb?'Последняя резервная копия: '+lb:'Резервная копия ещё не сохранялась.';
+  show('h');
+}
+$('start').onclick=startNew;$('start2').onclick=startNew;
+$('toList').onclick=home;$('toCover').onclick=cover;$('back').onclick=home;
+$('autoBk').onchange=function(){store('saiga_autobk',this.value)};
+$('list').onclick=function(e){
+  var t=e.target,c=cards();
+  if(t.dataset.o!==undefined){var x=c[+t.dataset.o];openForm(x.d,x.id)}
+  if(t.dataset.x!==undefined&&confirm('Удалить эту карточку?')){c.splice(+t.dataset.x,1);saveCards(c);home()}
+};
+$('clr').onclick=function(){if(confirm('Очистить все поля формы?')){openForm(null,null)}};
+$('save').onclick=function(){
+  var d=collect(),c=cards();
+  if(!d[ids.t2]&&confirm('Время окончания не заполнено. Поставить текущее время?')){d[ids.t2]=nowT();form.elements[ids.t2].value=d[ids.t2]}
+  var found=false;
+  if(cur){for(var i=0;i<c.length;i++)if(c[i].id===cur){c[i].d=d;found=true}}
+  if(!found)c.push({id:cur||('c'+Date.now()),d:d});
+  if(!saveCards(c))return;
+  del('saiga_draft');cur=null;
+  var mode=store('saiga_autobk')||'json';
+  if(mode!=='off'){backup();if(mode==='both')setTimeout(exportXlsx,700)}
+  home();toast(mode==='off'?'Карточка сохранена':'Карточка сохранена, резервная копия скачана');
+};
+
+/* ---------- скачивание ---------- */
+function dl(name,data,mime){
+  var b=new Blob([data],{type:mime}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
+/* ---------- резервная копия ---------- */
+function backup(){
+  var c=cards(),d=new Date();
+  dl('saigaki_backup_'+stamp()+'.json',JSON.stringify({app:'saigaki',version:2,created:d.toISOString(),count:c.length,labels:FK,cards:c},null,1),'application/json');
+  var t=today()+' '+nowT();store('saiga_lastbk',t);
+  if(!$('home').classList.contains('hide'))$('lastBk').textContent='Последняя резервная копия: '+t;
+}
+$('bkSave').onclick=function(){if(!cards().length)return toast('Нет карточек');backup();toast('Резервная копия скачана')};
+$('bkLoad').onclick=function(){$('bkFile').click()};
+$('bkFile').onchange=function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var data;try{data=JSON.parse(r.result)}catch(e){return alert('Файл не похож на резервную копию (ошибка JSON).')}
+    var arr=Array.isArray(data)?data:(data&&data.cards);
+    if(!Array.isArray(arr))return alert('В файле не найдены карточки.');
+    var rev={};for(var k in FK)rev[FK[k]]=k;
+    var imp=[];
+    arr.forEach(function(x,i){
+      if(!x||typeof x!=='object')return;
+      if(x.d&&typeof x.d==='object')imp.push({id:x.id||('c'+Date.now()+'_'+i),d:x.d});
+      else{var d={};for(var l in x){if(rev[l])d[rev[l]]=x[l]}if(Object.keys(d).length)imp.push({id:'c'+Date.now()+'_'+i,d:d})}
+    });
+    if(!imp.length)return alert('В файле не найдены карточки.');
+    var c=cards(),res;
+    if(c.length&&confirm('Загружено карточек: '+imp.length+'. Сейчас сохранено: '+c.length+'.\n\nОК — ЗАМЕНИТЬ текущие карточки карточками из файла.\nОтмена — ДОБАВИТЬ к текущим (совпадающие обновятся).')){
+      store('saiga_prev',c);res=imp;
+    } else {
+      res=c.slice();
+      imp.forEach(function(x){for(var i=0;i<res.length;i++)if(res[i].id===x.id){res[i]=x;return}res.push(x)});
+    }
+    if(saveCards(res)){home();toast('Резервная копия загружена: '+imp.length+' карт.')}
+  };
+  r.readAsText(f,'utf-8');
+};
+
+/* ---------- Excel (.xlsx) без внешних библиотек ---------- */
+var CRC=(function(){var t=[],c;for(var n=0;n<256;n++){c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zip(files){
+  var enc=new TextEncoder(),out=[],cen=[],off=0,cs=0;
+  files.forEach(function(f){
+    var nm=enc.encode(f.n),d=enc.encode(f.c),cr=crc32(d);
+    var h=new Uint8Array(30+nm.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(8,0,true);
+    v.setUint16(10,0,true);v.setUint16(12,0x21,true);v.setUint32(14,cr,true);v.setUint32(18,d.length,true);
+    v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);v.setUint16(28,0,true);h.set(nm,30);
+    var e=new Uint8Array(46+nm.length),w=new DataView(e.buffer);
+    w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);
+    w.setUint16(10,0,true);w.setUint16(12,0,true);w.setUint16(14,0x21,true);w.setUint32(16,cr,true);
+    w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nm.length,true);
+    w.setUint32(42,off,true);e.set(nm,46);
+    out.push(h,d);cen.push(e);off+=h.length+d.length;cs+=e.length;
+  });
+  var z=new Uint8Array(22),q=new DataView(z.buffer);
+  q.setUint32(0,0x06054b50,true);q.setUint16(8,files.length,true);q.setUint16(10,files.length,true);
+  q.setUint32(12,cs,true);q.setUint32(16,off,true);
+  var all=out.concat(cen,[z]),len=0;all.forEach(function(a){len+=a.length});
+  var r=new Uint8Array(len),p=0;all.forEach(function(a){r.set(a,p);p+=a.length});return r;
+}
+function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
+function col(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function sheetXml(rows,o){
+  // rows: массив строк, ячейка = значение или {v,s}
+  var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  x+='<sheetViews><sheetView workbookViewId="0">'+(o.freeze?'<pane xSplit="'+(o.fx||0)+'" ySplit="'+o.freeze+'" topLeftCell="'+col(o.fx||0)+(o.freeze+1)+'" activePane="bottomRight" state="frozen"/>':'')+'</sheetView></sheetViews>';
+  if(o.widths){x+='<cols>';o.widths.forEach(function(w,i){x+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'});x+='</cols>'}
+  x+='<sheetData>';
+  rows.forEach(function(r,ri){
+    x+='<row r="'+(ri+1)+'">';
+    r.forEach(function(c,ci){
+      if(c==null||c==='')return;
+      var v=c,s=0;if(typeof c==='object'){v=c.v;s=c.s||0}
+      if(v==null||v==='')return;
+      var ref=col(ci)+(ri+1);
+      if(typeof v==='number')x+='<c r="'+ref+'" s="'+s+'"><v>'+v+'</v></c>';
+      else x+='<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
+    });
+    x+='</row>';
+  });
+  x+='</sheetData>';
+  if(o.filter&&rows.length)x+='<autoFilter ref="A'+o.filter+':'+col(rows[o.filter-1].length-1)+rows.length+'"/>';
+  return x+'</worksheet>';
+}
+function makeXlsx(sheets){
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
+  var rel='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  var files=[];
+  sheets.forEach(function(s,i){
+    var k=i+1;
+    ct+='<Override PartName="/xl/worksheets/sheet'+k+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    wb+='<sheet name="'+xe(s.name)+'" sheetId="'+k+'" r:id="rId'+k+'"/>';
+    rel+='<Relationship Id="rId'+k+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+k+'.xml"/>';
+    files.push({n:'xl/worksheets/sheet'+k+'.xml',c:sheetXml(s.rows,s)});
+  });
+  ct+='</Types>';
+  var dn='';sheets.forEach(function(s,i){if(s.filter&&s.rows.length)dn+='<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+xe(s.name)+'\'!$A$'+s.filter+':$'+col(s.rows[s.filter-1].length-1)+'$'+s.rows.length+'</definedName>'});
+  wb+='</sheets>'+(dn?'<definedNames>'+dn+'</definedNames>':'')+'</workbook>';
+  rel+='<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F6B3F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3EFE5"/></patternFill></fill></fills>'+
+    '<borders count="2"><border/><border><left style="thin"><color rgb="FFCFD5C9"/></left><right style="thin"><color rgb="FFCFD5C9"/></right><top style="thin"><color rgb="FFCFD5C9"/></top><bottom style="thin"><color rgb="FFCFD5C9"/></bottom></border></borders>'+
+    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5">'+
+    '<xf/>'+
+    '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>'+
+    '<xf fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>'+
+    '<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>'+
+    '<xf fontId="2" applyFont="1"/>'+
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  files.unshift(
+    {n:'[Content_Types].xml',c:ct},
+    {n:'_rels/.rels',c:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {n:'xl/workbook.xml',c:wb},
+    {n:'xl/_rels/workbook.xml.rels',c:rel},
+    {n:'xl/styles.xml',c:st});
+  return zip(files);
+}
+function cellVal(k,v){
+  if(v==null||v==='')return '';
+  if(NUM[k]&&/^-?\d+([.,]\d+)?$/.test(String(v).trim()))return {v:parseFloat(String(v).trim().replace(',','.')),s:3};
+  return {v:String(v),s:3};
+}
+function buildReport(){
+  var c=cards();
+  // лист 1: все карточки, строка = встреча
+  var r1=[],r2=[];
+  ORDER.forEach(function(k,i){r1.push({v:(i===0||SEC[k]!==SEC[ORDER[i-1]])?SEC[k]:'',s:2});r2.push({v:FK[k],s:1})});
+  var rows=[r1,r2],w=ORDER.map(function(k){return FK[k].length>28?30:Math.max(12,FK[k].length+2)});
+  c.forEach(function(x){rows.push(ORDER.map(function(k){return cellVal(k,x.d[k])}))});
+  // лист 2: сводка
+  var g=function(sec,idx){return spec[sec][1][idx].k};
+  var sc=[['Номер','no'],['Дата','date'],['Наблюдатель(и)','obs'],['Начало','t1'],['Окончание','t2'],
+    ['Координаты',g(0,4)],['Местообитание',g(0,6)],['Общее число',g(4,0)],['Самцы',g(4,2)],['Самки',g(4,3)],['Молодняк',g(4,4)],['Не определено',g(4,5)],
+    ['Поведение',g(4,8)],['Животные с проблемами',g(5,1)],['Число таких',g(5,2)],['Погибшие / останки',g(6,0)],['Число туш',g(6,1)],
+    ['Снег',g(2,0)],['Глубина снега, см',g(2,2)],['Скот поблизости',g(7,1)],['Уверенность в подсчёте',g(9,4)]];
+  sc.forEach(function(s){if(ids[s[1]])s[1]=ids[s[1]]});
+  var sum=[[{v:'Сводка встреч с сайгаками · сформировано '+today()+' '+nowT(),s:4}],[],sc.map(function(s){return {v:s[0],s:1}})];
+  var tot=0;
+  c.forEach(function(x){sum.push(sc.map(function(s){return cellVal(s[1],x.d[s[1]])}));var v=parseFloat(String(x.d[ids.total]||'').replace(',','.'));if(!isNaN(v))tot+=v});
+  sum.push([]);sum.push([{v:'Всего карточек',s:2},{v:c.length,s:3}]);sum.push([{v:'Всего сайгаков (по «Общее число»)',s:2},{v:tot,s:3}]);
+  return makeXlsx([
+    {name:'Сводка',rows:sum,freeze:3,fx:1,filter:3,widths:sc.map(function(s){return Math.max(12,s[0].length+3)})},
+    {name:'Все поля',rows:rows,freeze:2,fx:1,filter:2,widths:w}
+  ]);
+}
+function exportXlsx(){
+  if(!cards().length)return toast('Нет карточек');
+  dl('saigaki_otchet_'+stamp()+'.xlsx',buildReport(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+$('exX').onclick=exportXlsx;$('cvXlsx').onclick=exportXlsx;
+$('exC').onclick=function(){
+  var c=cards();if(!c.length)return toast('Нет карточек');
+  function q(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"'}
+  var r=[ORDER.map(function(k){return q(FK[k])}).join(';')];
+  c.forEach(function(x){r.push(ORDER.map(function(k){return q(x.d[k])}).join(';'))});
+  dl('saigaki_cards_'+stamp()+'.csv','﻿'+r.join('\r\n'),'text/csv');
+};
+cover();
+</script>
+</body>
+</html>
